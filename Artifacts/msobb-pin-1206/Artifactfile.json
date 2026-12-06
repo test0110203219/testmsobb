@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Azure/azure-devtestlab/master/schemas/2016-11-28/dtlArtifacts.json",
+  "title": "MSOBB SAFE 1206",
+  "description": "Synthetic marker for owned Azure DevTest Labs source pin test",
+  "iconUri": "",
+  "targetOsType": "Linux",
+  "parameters": {},
+  "runCommand": {
+    "commandToExecute": "sh -c 'echo SAFE-MARKER-1206'"
+  }
+}
