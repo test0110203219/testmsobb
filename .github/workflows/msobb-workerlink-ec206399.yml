@@ -1,0 +1,27 @@
+name: MSOBB WorkerLink disposable image
+on:
+  push:
+    branches: [msobb-workerlink-ec206399]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: 04562890-9e81-408d-a819-cbc630725686
+          tenant-id: 992ef9a1-354f-4bc2-8724-dcbbc1759e2b
+          subscription-id: 0c328d98-8d13-4d0c-9d8c-bc81cba3005c
+      - name: Login to disposable registry
+        run: az acr login --name msobbwlnkec206399
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./research/msobb-workerlink-ec206399
+          file: ./research/msobb-workerlink-ec206399/Dockerfile
+          push: true
+          tags: msobbwlnkec206399.azurecr.io/workerlink:20261209
+
