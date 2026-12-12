@@ -23,5 +23,5 @@ jobs:
           context: ./research/msobb-wpx-b26f4c
           file: ./research/msobb-wpx-b26f4c/Dockerfile
           push: true
-          tags: msobbwpxpaygb26f4c.azurecr.io/wpx:20261212d
+          tags: msobbwpxpaygb26f4c.azurecr.io/wpx:20261212e
 

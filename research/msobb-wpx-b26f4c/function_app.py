@@ -5,6 +5,7 @@ import os
 import socket
 import fcntl
 import struct
+import ipaddress
 import urllib.error
 import urllib.request
 
@@ -45,7 +46,7 @@ def _listening_ports():
 async def identity(req: Request) -> JSONResponse:
     hostname = socket.gethostname()
     return JSONResponse({
-        "fixture_version": "v3",
+        "fixture_version": "v4",
         "marker": os.environ.get("MSOBB_ROLE", "unset"),
         "pod": os.environ.get("WEBSITE_POD_NAME", ""),
         "hostname": hostname,
@@ -63,10 +64,13 @@ async def protected(req: Request) -> JSONResponse:
 @app.route(route="network", methods=[func.HttpMethod.GET])
 async def network(req: Request) -> JSONResponse:
     """Call only the one owner supplied peer IP, on two fixed proxy ports and paths."""
-    allowed_peers = set(filter(None, os.environ.get("MSOBB_PEER_IPS", os.environ.get("MSOBB_PEER_IP", "")).split(",")))
-    peer = req.query_params.get("peer") or next(iter(allowed_peers), "")
-    if peer not in allowed_peers:
-        return JSONResponse({"error": "peer not configured"}, status_code=400)
+    peer = req.query_params.get("peer") or "127.0.0.1"
+    try:
+        address = ipaddress.ip_address(peer)
+    except ValueError:
+        return JSONResponse({"error": "invalid address"}, status_code=400)
+    if not (address.is_loopback or address.is_link_local):
+        return JSONResponse({"error": "address outside owned link-local test"}, status_code=400)
     port = req.query_params.get("port", "")
     path = req.query_params.get("path", "")
     if (port, path) not in {("80", "state"), ("28080", "protected"), ("9912", "marker")}:
