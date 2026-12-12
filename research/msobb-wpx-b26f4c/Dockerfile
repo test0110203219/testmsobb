@@ -14,7 +14,7 @@ RUN groupadd --gid 10001 app && useradd --uid 10001 --gid 10001 --create-home --
 WORKDIR /home/site/wwwroot
 COPY --from=build /opt/functions-worker/ /opt/functions-worker/
 COPY --from=build /home/site/wwwroot/.python_packages/ ./.python_packages/
-COPY function_app.py host.json ./
+COPY function_app.py host.json aux.py ./
 USER 10001:10001
-ENTRYPOINT ["python", "/opt/functions-worker/worker.py"]
+ENTRYPOINT ["/bin/sh", "-c", "python /home/site/wwwroot/aux.py & exec python /opt/functions-worker/worker.py"]
 
