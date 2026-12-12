@@ -1,0 +1,27 @@
+name: MSOBB bounded WorkerProxy fixture image
+on:
+  push:
+    branches: [msobb-wpx-b26f4c]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: 54ae09c1-cf85-4491-bd7f-27ad4e47dedb
+          tenant-id: 992ef9a1-354f-4bc2-8724-dcbbc1759e2b
+          subscription-id: 0c328d98-8d13-4d0c-9d8c-bc81cba3005c
+      - name: Login to disposable registry
+        run: az acr login --name msobbwpxb26f4c
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./research/msobb-wpx-b26f4c
+          file: ./research/msobb-wpx-b26f4c/Dockerfile
+          push: true
+          tags: msobbwpxb26f4c.azurecr.io/wpx:20261212
+
