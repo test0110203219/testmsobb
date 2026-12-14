@@ -1,0 +1,23 @@
+name: MSOBB Native A2A Synthetic Build
+on:
+  push:
+    branches: [msobb-native-a2a-1214-4b9e5f7d]
+    paths:
+      - 'a2a-4b9e5f7d/**'
+      - '.github/workflows/msobb-native-a2a-1214.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./a2a-4b9e5f7d
+          platforms: linux/amd64
+          push: true
+          tags: ttl.sh/msobb-native-a2a-4b9e5f7d:2h
+
