@@ -1,0 +1,6 @@
+name: EmptyControl
+version: 1.0.0
+summary: Owned empty deployment control
+description: Creates no billable Azure resources
+runner: ARM
+templatePath: azuredeploy.json
