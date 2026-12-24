@@ -1,0 +1,6 @@
+{
+  "name": "msobb-synthetic-proof",
+  "version": "1.0.0",
+  "description": "Inert owned synthetic fixture without executable commands or credentials",
+  "skills": "./skills"
+}
