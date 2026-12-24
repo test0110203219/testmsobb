@@ -1,0 +1,13 @@
+{
+  "name": "MSOBB Owned Synthetic Marketplace",
+  "owner": {
+    "name": "MSOBB"
+  },
+  "plugins": [
+    {
+      "name": "msobb-synthetic-proof",
+      "source": "./.msobb-sre-20261224/plugins/inert",
+      "description": "Inert owned diagnostic fixture"
+    }
+  ]
+}
