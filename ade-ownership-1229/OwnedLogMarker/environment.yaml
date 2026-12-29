@@ -1,0 +1,12 @@
+name: OwnedLogMarker
+version: 1.0.0
+summary: Empty ARM deployment with a synthetic ownership marker
+description: Creates no compute, storage, networking, or paid resource.
+runner: ARM
+templatePath: azuredeploy.json
+parameters:
+  - id: marker
+    name: marker
+    description: Synthetic per-environment observation marker
+    type: string
+    required: true
