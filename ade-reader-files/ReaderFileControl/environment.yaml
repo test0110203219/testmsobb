@@ -1,0 +1,11 @@
+name: ReaderFileControl
+version: 1.0.0
+summary: Owned empty ADE ordinary-reader file boundary control
+description: Holds one synthetic file briefly; deploys no resources.
+runner: msobbrf1d38c1c0ba.azurecr.io/reader-control:1d38c1c0ba
+templatePath: azuredeploy.json
+parameters:
+  - id: marker
+    name: Synthetic marker
+    type: string
+    required: true
