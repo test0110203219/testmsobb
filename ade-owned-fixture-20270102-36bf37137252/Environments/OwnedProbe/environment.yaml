@@ -1,6 +1,0 @@
-name: OwnedProbe
-version: 1.0.0
-summary: Empty owned normal file control
-description: Creates no Azure resources in the environment
-runner: msobbadefileff7e4e820ba3.azurecr.io/owned/normal:native
-templatePath: azuredeploy.json
