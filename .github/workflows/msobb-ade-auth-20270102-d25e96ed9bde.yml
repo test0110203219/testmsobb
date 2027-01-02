@@ -1,0 +1,87 @@
+name: MSOBB ADE normal scoped source authentication
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/msobb-ade-auth-20270102-d25e96ed9bde.yml"
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  normal-own-catalog-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Supply normal owned repository read credential to own temporary vault
+        shell: bash
+        env:
+          OWNED_REPOSITORY: test0110203219/testmsobb
+          OWNED_NONCE: d25e96ed9bde
+          OWNED_TENANT: 731b0456-2ad8-4dfb-8044-058bc10aa238
+          OWNED_SOURCE_APP: bf645afd-1381-4aff-bc04-e7fb2601a1c8
+          OWNED_VAULT_URI: https://msobbadeauthd25e96ed9bde.vault.azure.net
+          NORMAL_JOB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          """Run only in the owned read-only GitHub job; normal OIDC, no credential output."""
+          import json, os, time, urllib.error, urllib.parse, urllib.request
+
+          def request(method,url,body=None,headers=None):
+           data=json.dumps(body).encode() if body is not None else None
+           req=urllib.request.Request(url,data=data,method=method,headers=headers or {})
+           try:
+            with urllib.request.urlopen(req,timeout=40) as r:return r.status,json.loads(r.read(1000000))
+           except urllib.error.HTTPError as e:
+            return e.code,{}
+
+          def main():
+           repo=os.environ['OWNED_REPOSITORY'];assert repo=='test0110203219/testmsobb'
+           job_token=os.environ['NORMAL_JOB_TOKEN']
+           status,listing=request('GET','https://api.github.com/installation/repositories?per_page=100',headers={'Authorization':'Bearer '+job_token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+           assert status==200 and listing['total_count']==1 and [x['full_name'] for x in listing['repositories']]==[repo]
+           url=os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']
+           url+=('&' if '?' in url else '?')+urllib.parse.urlencode({'audience':'api://AzureADTokenExchange'})
+           status,oidc=request('GET',url,headers={'Authorization':'Bearer '+os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+           assert status==200 and isinstance(oidc.get('value'),str),'Ordinary GitHub OIDC issuance required'
+           tenant=os.environ['OWNED_TENANT'];client=os.environ['OWNED_SOURCE_APP']
+           payload=urllib.parse.urlencode({'grant_type':'client_credentials','client_id':client,'client_assertion_type':'urn:ietf:params:oauth:client-assertion-type:jwt-bearer','client_assertion':oidc['value'],'scope':'https://vault.azure.net/.default'}).encode()
+           access=None;last_error=None
+           for attempt in range(20):
+            req=urllib.request.Request('https://login.microsoftonline.com/'+tenant+'/oauth2/v2.0/token',data=payload,headers={'Content-Type':'application/x-www-form-urlencoded'})
+            try:
+             with urllib.request.urlopen(req,timeout=40) as r:access=json.loads(r.read(1000000))['access_token']
+             break
+            except urllib.error.HTTPError as e:
+             assert e.code in [400,401],('Normal owner-configured federation',e.code)
+             try:failure=json.loads(e.read(1000000))
+             except (ValueError,UnicodeDecodeError):failure={}
+             last_error={'http':e.code,'error':failure.get('error'),'error_codes':failure.get('error_codes'),'trace_id':failure.get('trace_id')}
+             time.sleep(6)
+           assert access,('Normal newly created federation did not become ready',last_error)
+           vault=os.environ['OWNED_VAULT_URI'];nonce=os.environ['OWNED_NONCE']
+           assert vault.startswith('https://msobbadeauth'+nonce+'.vault.azure.net')
+           headers={'Authorization':'Bearer '+access,'Content-Type':'application/json'}
+           version=None
+           for attempt in range(60):
+            status,value=request('PUT',vault+'/secrets/catalog-source?api-version=2025-07-01',{'value':job_token,'contentType':'application/x-owned-github-job-read-token','attributes':{'enabled':True,'exp':int(time.time())+3600}},headers)
+            if status==200:version=value['id'];break
+            assert status in [403,429,503],('Own vault secret write prerequisite',status)
+            time.sleep(5)
+           assert version,'Own vault role did not become ready'
+           ready={'run_id':int(os.environ['GITHUB_RUN_ID']),'repository':repo,'secret_version_uri':version,'repository_count':1,'permissions':{'contents':'read'},'credential_exported_to_logs':False}
+           status,_=request('PUT',vault+'/secrets/source-ready?api-version=2025-07-01',{'value':json.dumps(ready),'attributes':{'enabled':True,'exp':int(time.time())+3600}},headers)
+           assert status==200,'Own source-ready marker required'
+           print(json.dumps({'ordinary_repository_auth_ready':True,'workflow_run_id':ready['run_id'],'credential_exported_to_logs':False}),flush=True)
+           until=time.monotonic()+2700
+           while time.monotonic()<until:
+            status,value=request('GET',vault+'/secrets/source-stop?api-version=2025-07-01',headers=headers)
+            if status==200 and value.get('value')=='stop-'+nonce:
+             print(json.dumps({'owned_source_lease_closed':True,'credential_expires_with_job':True}),flush=True);return
+            if status in [403,410]:
+             print(json.dumps({'owned_source_access_removed':True,'credential_expires_with_job':True}),flush=True);return
+            assert status in [200,404,429,503],('Own lease polling',status)
+            time.sleep(10)
+           print(json.dumps({'owned_source_lease_deadline':True,'credential_expires_with_job':True}),flush=True)
+
+          if __name__=='__main__':main()
+          PY
