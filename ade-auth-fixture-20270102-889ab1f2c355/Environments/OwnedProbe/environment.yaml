@@ -1,6 +1,0 @@
-name: OwnedProbe
-version: 1.0.0
-summary: Empty owned source authentication control
-description: Empty ARM resources; no customer input or code execution
-runner: ARM
-templatePath: azuredeploy.json
